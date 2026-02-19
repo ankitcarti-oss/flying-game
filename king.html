@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Flying Game</title>
+<style>
+body {
+  margin: 0;
+  background: #87CEEB;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+canvas {
+  background: #70c5ce;
+  width: 360px;
+  height: 640px;
+  border: 3px solid black;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game" width="360" height="640"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// === GAME SETTINGS ===
+const gravity = 0.25;
+const jumpPower = -6;
+const pillarWidth = 70;
+const gap = 190;
+const pillarSpeed = 2.5;
+
+let velocity = 0;
+let score = 0;
+let gameOver = false;
+
+// === LOAD IMAGES (JPG ONLY) ===
+const playerImg = new Image();
+playerImg.src = "myphoto.jpg";
+
+const pillarImg = new Image();
+pillarImg.src = "swas.jpg";
+
+// === PLAYER OBJECT ===
+const player = {
+  x: 60,
+  y: 250,
+  width: 60,
+  height: 60
+};
+
+// === PILLARS ARRAY ===
+let pillars = [];
+let frame = 0;
+
+// === CREATE NEW PILLAR ===
+function createPillar() {
+  const topHeight = Math.random() * 250 + 80;
+  pillars.push({
+    x: canvas.width,
+    top: topHeight,
+    passed: false
+  });
+}
+
+// === UPDATE GAME ===
+function update() {
+  if (gameOver) return;
+
+  velocity += gravity;
+  player.y += velocity;
+
+  // ground collision
+  if (player.y + player.height > canvas.height) {
+    player.y = canvas.height - player.height;
+    endGame();
+  }
+
+  // ceiling collision
+  if (player.y < 0) {
+    player.y = 0;
+    velocity = 0;
+  }
+
+  // generate pillars
+  if (frame % 100 === 0) {
+    createPillar();
+  }
+
+  pillars.forEach(p => {
+    p.x -= pillarSpeed;
+
+    // collision detection
+    if (
+      player.x < p.x + pillarWidth &&
+      player.x + player.width > p.x &&
+      (player.y < p.top ||
+      player.y + player.height > p.top + gap)
+    ) {
+      endGame();
+    }
+
+    // scoring
+    if (!p.passed && p.x + pillarWidth < player.x) {
+      score++;
+      p.passed = true;
+    }
+  });
+
+  // remove off-screen pillars
+  pillars = pillars.filter(p => p.x + pillarWidth > 0);
+
+  frame++;
+}
+
+// === DRAW EVERYTHING ===
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // draw pillars
+  pillars.forEach(p => {
+    ctx.drawImage(pillarImg, p.x, 0, pillarWidth, p.top);
+    ctx.drawImage(
+      pillarImg,
+      p.x,
+      p.top + gap,
+      pillarWidth,
+      canvas.height
+    );
+  });
+
+  // draw player
+  ctx.drawImage(
+    playerImg,
+    player.x,
+    player.y,
+    player.width,
+    player.height
+  );
+
+  // score
+  ctx.fillStyle = "white";
+  ctx.font = "28px Arial";
+  ctx.fillText("Score: " + score, 15, 40);
+}
+
+// === GAME LOOP ===
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// === END GAME ===
+function endGame() {
+  gameOver = true;
+  setTimeout(() => {
+    alert("DHUR BARA 😢\nScore: " + score);
+    location.reload();
+  }, 100);
+}
+
+// === CONTROLS ===
+document.addEventListener("click", () => {
+  if (!gameOver) velocity = jumpPower;
+});
+
+document.addEventListener("touchstart", () => {
+  if (!gameOver) velocity = jumpPower;
+});
+
+// === START GAME ===
+gameLoop();
+</script>
+
+</body>
+</html>
